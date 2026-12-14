@@ -22,6 +22,7 @@ interface SimAuthContextType {
   addDirektor: (direktor: Direktor) => Promise<void>;
   updateDirektor: (id: string, direktor: Direktor) => Promise<void>;
   deleteDirektor: (id: string) => Promise<void>;
+  resetDirektorPasswordsForExport: () => Promise<Direktor[]>;
 }
 
 const SimAuthContext = createContext<SimAuthContextType | undefined>(undefined);
@@ -187,9 +188,30 @@ export function SimAuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resetDirektorPasswordsForExport = async (): Promise<Direktor[]> => {
+    const res = await fetch(`${API_URL}/direktors/export-credentials`, {
+      method: 'POST',
+      headers: authorizationHeaders(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Server error' }));
+      throw new Error(err.message || 'Direktor parollarini yangilashda xatolik');
+    }
+    return res.json();
+  };
+
   return (
     <SimAuthContext.Provider
-      value={{ user, direktorlar, login, logout, addDirektor, updateDirektor, deleteDirektor }}
+      value={{
+        user,
+        direktorlar,
+        login,
+        logout,
+        addDirektor,
+        updateDirektor,
+        deleteDirektor,
+        resetDirektorPasswordsForExport,
+      }}
     >
       {children}
     </SimAuthContext.Provider>

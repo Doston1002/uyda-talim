@@ -14,10 +14,18 @@ import { buildDirektorEmail, generatePassword } from '../utils/direktor-credenti
 import * as XLSX from 'xlsx';
 
 export function DirektorManagement() {
-  const { direktorlar, addDirektor, updateDirektor, deleteDirektor } = useSimAuth();
+  const {
+    direktorlar,
+    addDirektor,
+    updateDirektor,
+    deleteDirektor,
+    resetDirektorPasswordsForExport,
+  } = useSimAuth();
   const theme = getSimRoleTheme('admin');
   const [showForm, setShowForm] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
@@ -34,6 +42,17 @@ export function DirektorManagement() {
     if (!selectedRegionId) return [];
     return districtsData[selectedRegionId] || [];
   }, [selectedRegionId]);
+
+  const pageSize = 10;
+  const pageCount = Math.ceil(direktorlar.length / pageSize);
+  const visibleDirektorlar = useMemo(
+    () => direktorlar.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [currentPage, direktorlar],
+  );
+
+  useEffect(() => {
+    setCurrentPage(page => Math.min(page, Math.max(pageCount, 1)));
+  }, [pageCount]);
 
   useEffect(() => {
     if (editingId) return;
@@ -142,26 +161,38 @@ export function DirektorManagement() {
     }));
   };
 
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
     if (direktorlar.length === 0) {
       toast.error("Eksport qilish uchun direktorlar mavjud emas");
       return;
     }
 
-    const data = direktorlar.map((direktor) => ({
-      'Viloyat': direktor.region,
-      'Tuman/Shahar': direktor.districtOrCity,
-      'Maktab raqami': direktor.schoolName,
-      'F.I.Sh': direktor.fullName,
-      'Email': direktor.email,
-      'Parol': direktor.password,
-    }));
+    if (!confirm('Barcha direktorlarning paroli yangilanadi va avvalgi parollar ishlamay qoladi. Davom etasizmi?')) {
+      return;
+    }
 
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Direktorlar');
-    XLSX.writeFile(wb, 'direktorlar.xlsx');
-    toast.success('Excel fayl yuklab olindi');
+    setIsExporting(true);
+    try {
+      const credentialList = await resetDirektorPasswordsForExport();
+      const data = credentialList.map(direktor => ({
+        'Viloyat': direktor.region,
+        'Tuman/Shahar': direktor.districtOrCity,
+        'Maktab raqami': direktor.schoolName,
+        'F.I.Sh': direktor.fullName,
+        'Email': direktor.email,
+        'Parol': direktor.password,
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Direktorlar');
+      XLSX.writeFile(wb, 'direktorlar.xlsx');
+      toast.success('Parollar yangilandi va Excel fayl yuklab olindi');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Excel faylni yuklashda xatolik');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -176,10 +207,11 @@ export function DirektorManagement() {
           <>
             <button
               onClick={exportToExcel}
+              disabled={isExporting}
               className={`${simBtnPrimary} !text-gray-600 bg-green-600 hover:bg-green-700 shadow-sm min-w-[220px] justify-center`}
             >
               <Download className="w-5 h-5 !text-gray-600" />
-              Excel yuklab olish
+              {isExporting ? 'Parollar yangilanmoqda...' : 'Excel yuklab olish'}
             </button>
             <button
               onClick={openAddForm}
@@ -340,7 +372,16 @@ export function DirektorManagement() {
           </p>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px]">
+          <table className="w-full min-w-[1300px] table-fixed">
+            <colgroup>
+              <col className="w-[17%]" />
+              <col className="w-[18%]" />
+              <col className="w-[8%]" />
+              <col className="w-[12%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
+              <col className="w-[17%]" />
+            </colgroup>
             <thead>
               <tr className="border-b-2 border-gray-200 bg-gray-50">
                 <th className="text-left py-4 px-6 font-bold text-gray-800 text-base whitespace-nowrap">F.I.Sh</th>
@@ -364,22 +405,22 @@ export function DirektorManagement() {
                   </td>
                 </tr>
               ) : (
-                direktorlar.map((direktor, i) => (
+                visibleDirektorlar.map((direktor, i) => (
                   <tr
                     key={direktor.id || direktor.email || `direktor-${i}`}
                     className="border-b border-gray-100 hover:bg-indigo-50/40 transition-all"
                   >
-                    <td className="py-4 px-6 font-semibold text-gray-900 text-base">{direktor.fullName}</td>
-                    <td className="py-4 px-6 text-gray-700 text-base">{direktor.email}</td>
-                    <td className="py-4 px-6 text-gray-700 text-base">{direktor.schoolName}</td>
-                    <td className="py-4 px-6 text-gray-700 text-base">{direktor.region}</td>
-                    <td className="py-4 px-6 text-gray-700 text-base">{direktor.districtOrCity}</td>
-                    <td className="py-4 px-6 text-gray-700 text-base whitespace-nowrap">{direktor.phone}</td>
+                    <td className="py-4 px-6 font-semibold text-gray-900 text-base break-words">{direktor.fullName}</td>
+                    <td className="py-4 px-6 text-gray-700 text-base break-all">{direktor.email}</td>
+                    <td className="py-4 px-6 text-gray-700 text-base break-words">{direktor.schoolName}</td>
+                    <td className="py-4 px-6 text-gray-700 text-base break-words">{direktor.region}</td>
+                    <td className="py-4 px-6 text-gray-700 text-base break-words">{direktor.districtOrCity}</td>
+                    <td className="py-4 px-6 text-gray-700 text-base break-words">{direktor.phone}</td>
                     <td className="py-4 px-6">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1">
                         <button
                           onClick={() => handleEdit(direktor)}
-                          className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl text-base font-semibold text-indigo-600 hover:bg-indigo-50 border border-indigo-100 transition-all !text-gray-600"
+                          className="inline-flex items-center gap-1 min-h-[44px] px-2 rounded-xl text-sm font-semibold text-indigo-600 hover:bg-indigo-50 border border-indigo-100 transition-all !text-gray-600"
                         >
                           <Edit2 className="w-5 h-5" />
                           Tahrirlash
@@ -399,6 +440,35 @@ export function DirektorManagement() {
             </tbody>
           </table>
         </div>
+        {direktorlar.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-6 py-4">
+            <p className="text-sm text-gray-600">
+              {(currentPage - 1) * pageSize + 1}–
+              {Math.min(currentPage * pageSize, direktorlar.length)} / {direktorlar.length} ta direktor
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(page => Math.max(page - 1, 1))}
+                disabled={currentPage === 1}
+                className="rounded-lg border !border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Oldingi
+              </button>
+              <span className="text-sm text-gray-600">
+                {currentPage} / {pageCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage(page => Math.min(page + 1, pageCount))}
+                disabled={currentPage === pageCount}
+                className="rounded-lg border !border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Keyingi
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
