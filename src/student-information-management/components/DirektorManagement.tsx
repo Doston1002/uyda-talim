@@ -19,7 +19,7 @@ export function DirektorManagement() {
     addDirektor,
     updateDirektor,
     deleteDirektor,
-    resetDirektorPasswordsForExport,
+    getDirektorCredentialsForExport,
   } = useSimAuth();
   const theme = getSimRoleTheme('admin');
   const [showForm, setShowForm] = useState(false);
@@ -167,13 +167,9 @@ export function DirektorManagement() {
       return;
     }
 
-    if (!confirm('Barcha direktorlarning paroli yangilanadi va avvalgi parollar ishlamay qoladi. Davom etasizmi?')) {
-      return;
-    }
-
     setIsExporting(true);
     try {
-      const credentialList = await resetDirektorPasswordsForExport();
+      const credentialList = await getDirektorCredentialsForExport();
       const data = credentialList.map(direktor => ({
         'Viloyat': direktor.region,
         'Tuman/Shahar': direktor.districtOrCity,
@@ -187,7 +183,10 @@ export function DirektorManagement() {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Direktorlar');
       XLSX.writeFile(wb, 'direktorlar.xlsx');
-      toast.success('Parollar yangilandi va Excel fayl yuklab olindi');
+      toast.success('Excel fayl yuklab olindi');
+      if (credentialList.some(direktor => !direktor.password)) {
+        toast.warning('Avval qo‘shilgan ayrim direktorlarning paroli mavjud emas va Excel’da bo‘sh qoladi');
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Excel faylni yuklashda xatolik');
     } finally {
@@ -211,7 +210,7 @@ export function DirektorManagement() {
               className={`${simBtnPrimary} !text-gray-600 bg-green-600 hover:bg-green-700 shadow-sm min-w-[220px] justify-center`}
             >
               <Download className="w-5 h-5 !text-gray-600" />
-              {isExporting ? 'Parollar yangilanmoqda...' : 'Excel yuklab olish'}
+              {isExporting ? 'Excel tayyorlanmoqda...' : 'Excel yuklab olish'}
             </button>
             <button
               onClick={openAddForm}
