@@ -50,6 +50,25 @@ export const AdminService = {
 		return data;
 	},
 
+	async getUserRoleStats(token?: string) {
+		const { data } = await axios.get<Record<'ALL' | 'USER' | 'INSTRUCTOR' | 'DIRECTOR' | 'ADMIN', number>>(
+			`${API_URL}${getAdminUrl('user-role-stats')}`,
+			{ headers: { Authorization: `Bearer ${token}` } },
+		);
+		return data;
+	},
+
+	async getUsersByRole(role: string, limit: number, token?: string) {
+		const { data } = await axios.get<UserType[]>(
+			`${API_URL}${getAdminUrl('users-by-role')}`,
+			{
+				params: { role, limit },
+				headers: { Authorization: `Bearer ${token}` },
+			},
+		);
+		return data;
+	},
+
 	async searchUsers(query: string, limit: string) {
 		const { data } = await $axios.get<UserType[]>(`${getAdminUrl('search-users')}`, {
 			params: { email: query, limit },

@@ -3,6 +3,7 @@ import {
 	Button,
 	Card,
 	CardBody,
+	Flex,
 	Heading,
 	IconButton,
 	Input,
@@ -22,7 +23,7 @@ import {
 } from '@chakra-ui/react';
 import { format } from 'date-fns';
 import Cookies from 'js-cookie';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Line } from 'react-chartjs-2';
 import { useTranslation } from 'react-i18next';
 import { AiOutlineDelete, AiOutlineEdit, AiOutlineFieldNumber, AiOutlinePlus, AiOutlineReload, AiOutlineLock, AiOutlineUnlock } from 'react-icons/ai';
@@ -32,7 +33,6 @@ import { courseusers } from 'src/config/constants';
 import { useActions } from 'src/hooks/useActions';
 import { useTypedSelector } from 'src/hooks/useTypedSelector';
 import { AdminService } from 'src/services/admin.service';
-import { RoleUser } from 'src/interfaces/constants.interface';
 import { UserType } from 'src/interfaces/user.interface';
 
 const UserPageComponent = () => {
@@ -41,6 +41,15 @@ const UserPageComponent = () => {
 	const [changingRole, setChangingRole] = useState<string | null>(null);
 	const [blockingUser, setBlockingUser] = useState<string | null>(null);
 	const [selectedUser, setSelectedUser] = useState<UserType | null>(null);
+	const [roleFilter, setRoleFilter] = useState<'ALL' | 'USER' | 'INSTRUCTOR' | 'DIRECTOR' | 'ADMIN'>('ALL');
+	const [roleStats, setRoleStats] = useState<Record<'ALL' | 'USER' | 'INSTRUCTOR' | 'DIRECTOR' | 'ADMIN', number>>({
+		ALL: 0,
+		USER: 0,
+		INSTRUCTOR: 0,
+		DIRECTOR: 0,
+		ADMIN: 0,
+	});
+	const [roleUsers, setRoleUsers] = useState<UserType[]>([]);
 	const { isOpen, onOpen, onClose } = useDisclosure();
 	const toast = useToast();
 	const [chartData] = useState({
@@ -60,6 +69,20 @@ const UserPageComponent = () => {
 	const { moreAdminUser, clearAdminError, searchAdminUsers } = useActions();
 	const { isLoading, error } = useTypedSelector(state => state.admin);
 
+	useEffect(() => {
+		const token = Cookies.get('refresh');
+		AdminService.getUserRoleStats(token).then(setRoleStats).catch(() => undefined);
+	}, []);
+
+	useEffect(() => {
+		const token = Cookies.get('refresh');
+		AdminService.getUsersByRole(roleFilter, limit, token)
+			.then(setRoleUsers)
+			.catch(() => setRoleUsers([]));
+	}, [roleFilter, limit]);
+
+	const displayUsers = roleFilter === 'ALL' ? roleUsers : roleUsers;
+
 	const moreAdminUserHandler = () => {
 		setLimit(prev => prev + 5);
 		const token = Cookies.get('refresh');
@@ -70,7 +93,7 @@ const UserPageComponent = () => {
 		searchAdminUsers({ query, limit: String(limit - 5) });
 	};
 
-	const changeRoleHandler = async (userId: string, newRole: RoleUser) => {
+	const changeRoleHandler = async (userId: string, newRole: 'ADMIN' | 'INSTRUCTOR' | 'USER') => {
 		try {
 			setChangingRole(userId);
 			await AdminService.changeUserRole(userId, newRole);
@@ -229,6 +252,26 @@ const UserPageComponent = () => {
 						{t('add_user', { ns: 'admin' })}
 					</Button>
 				</Box>
+			<Flex gap={3} wrap="wrap" mb={5}>
+				{([
+					['ALL', 'Barchasi'],
+					['USER', 'USER'],
+					['INSTRUCTOR', 'INSTRUCTOR'],
+					['DIRECTOR', 'DIREKTOR'],
+					['ADMIN', 'ADMIN'],
+				] as const).map(([role, label]) => (
+					<Button
+						key={role}
+						variant={roleFilter === role ? 'solid' : 'outline'}
+						colorScheme={roleFilter === role ? 'blue' : 'gray'}
+						onClick={() => setRoleFilter(role)}
+						borderRadius="lg"
+						h={12}
+					>
+						{label}: <Box as="span" ml={2} fontWeight="bold">{roleStats[role]}</Box>
+					</Button>
+				))}
+			</Flex>
 			<Box pos={'relative'} mt={5}>
 				<Input
 					h={14}
@@ -280,7 +323,7 @@ const UserPageComponent = () => {
 							</Tr>
 						</Thead>
 						<Tbody>
-							{users.map((user, idx) => (
+							{displayUsers.map((user, idx) => (
 								<Tr key={idx} opacity={user.isBlocked ? 0.6 : 1}>
 									<Td>{idx + 1}</Td>
 									<Td>{user.email}</Td>
@@ -308,6 +351,8 @@ const UserPageComponent = () => {
 													? 'red.100'
 													: user.role === 'INSTRUCTOR'
 													? 'blue.100'
+													: user.role === 'DIRECTOR'
+													? 'purple.100'
 													: 'green.100'
 											}
 											color={
@@ -315,6 +360,8 @@ const UserPageComponent = () => {
 													? 'red.800'
 													: user.role === 'INSTRUCTOR'
 													? 'blue.800'
+													: user.role === 'DIRECTOR'
+													? 'purple.800'
 													: 'green.800'
 											}
 											borderRadius="md"
@@ -326,20 +373,27 @@ const UserPageComponent = () => {
 										</Box>
 									</Td>
 									<Td>
-										<Select
-											value={user.role || 'USER'}
-											onChange={(e) => changeRoleHandler(user.id, e.target.value as RoleUser)}
-											disabled={changingRole === user.id}
-											size="sm"
-											variant="outline"
-										>
-											<option value="USER">USER</option>
-											<option value="INSTRUCTOR">INSTRUCTOR</option>
-											<option value="ADMIN">ADMIN</option>
-										</Select>
+										{user.role === 'DIRECTOR' ? (
+											<Box color="gray.500">—</Box>
+										) : (
+											<Select
+												value={user.role || 'USER'}
+												onChange={(e) => changeRoleHandler(user.id, e.target.value as 'ADMIN' | 'INSTRUCTOR' | 'USER')}
+												disabled={changingRole === user.id}
+												size="sm"
+												variant="outline"
+											>
+												<option value="USER">USER</option>
+												<option value="INSTRUCTOR">INSTRUCTOR</option>
+												<option value="ADMIN">ADMIN</option>
+											</Select>
+										)}
 									</Td>
 									<Td>{format(new Date(user.createdAt as Date), 'dd MMMM, yyyy')}</Td>
 									<Td>
+										{user.role === 'DIRECTOR' ? (
+											<Box color="gray.500">—</Box>
+										) : (
 										<Box display="flex" gap={2}>
 											<IconButton
 												aria-label="Edit user"
@@ -375,6 +429,7 @@ const UserPageComponent = () => {
 												onClick={() => handleDeleteUser(user.id, user.email || '')}
 											/>
 										</Box>
+										)}
 									</Td>
 								</Tr>
 							))}

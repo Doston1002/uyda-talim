@@ -5,7 +5,7 @@ export enum Language {
 	TR = "tr",
   }
 
-export type RoleUser = 'ADMIN' | 'INSTRUCTOR' | 'USER';
+export type RoleUser = 'ADMIN' | 'INSTRUCTOR' | 'USER' | 'DIRECTOR';
 
 export interface CardType {
 	id: string;

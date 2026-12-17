@@ -207,14 +207,14 @@ export function DirektorManagement() {
             <button
               onClick={exportToExcel}
               disabled={isExporting}
-              className={`${simBtnPrimary} !text-gray-600 bg-green-600 hover:bg-green-700 shadow-sm min-w-[220px] justify-center`}
+              className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-300 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-60"
             >
               <Download className="w-5 h-5 !text-gray-600" />
               {isExporting ? 'Excel tayyorlanmoqda...' : 'Excel yuklab olish'}
             </button>
             <button
               onClick={openAddForm}
-              className={`${simBtnPrimary} bg-gradient-to-r !text-gray-600 ${theme.gradient} ${theme.gradientHover} shadow-md min-w-[220px] justify-center`}
+              className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-700"
             >
               <UserPlus className="w-5 h-5 !text-gray-600" />
               Direktor qo&apos;shish

@@ -1,7 +1,7 @@
 /** Umumiy SIM UI klasslari — katta, qulay input va tugmalar */
 
 export const simInput =
-  'w-full min-h-[48px] px-4 py-3 rounded-xl bg-white border border-gray-300 text-base text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-400 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed';
+  'w-full min-h-[48px] px-4 py-3 rounded-xl bg-white border border-gray-300 text-base text-gray-900 placeholder:text-gray-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-400 transition-all disabled:bg-gray-100 disabled:cursor-not-allowed';
 
 export const simSelect = `${simInput} appearance-none cursor-pointer`;
 
