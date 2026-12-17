@@ -40,7 +40,7 @@ const AuthPageComponent = () => {
 	const renderStateComponent = () => {
 		switch (state) {
 			case 'login':
-				return <Login onNavigateStateComponent={onNavigateStateComponent} />;
+				return <Login />;
 			case 'register':
 				return <Register onNavigateStateComponent={onNavigateStateComponent} />;
 			case 'verification':

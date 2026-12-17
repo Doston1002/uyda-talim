@@ -1,18 +1,14 @@
 import {
 	Box,
 	Button,
-	Divider,
 	Stack,
 	Text,
 	useColorModeValue,
 } from '@chakra-ui/react';
-import { SimAuthProvider, SimLogin } from 'src/student-information-management';
-import { LoginProps } from './login.props';
 
-const Login = (_props: LoginProps) => {
+const Login = () => {
 	const cardBg = useColorModeValue('white', 'gray.800');
 	const borderColor = useColorModeValue('gray.200', 'gray.600');
-	const dividerBg = useColorModeValue('white', 'gray.800');
 
 	const handleOneIdLogin = () => {
 		const authUrl = new URL(process.env.NEXT_PUBLIC_ONEID_BASE_URL!);
@@ -49,7 +45,7 @@ const Login = (_props: LoginProps) => {
 						Tizimga kirish
 					</Text>
 					<Text fontSize="sm" color={useColorModeValue('gray.500', 'gray.400')} mt={1}>
-						OneID yoki Inklyuziv Ta&apos;lim hisobi orqali
+						OneID orqali tizimga kiring
 					</Text>
 				</Box>
 
@@ -65,29 +61,6 @@ const Login = (_props: LoginProps) => {
 				>
 					OneID orqali kirish
 				</Button>
-
-				<Box position="relative" py={1}>
-					<Divider borderColor={borderColor} />
-					<Text
-						position="absolute"
-						top="50%"
-						left="50%"
-						transform="translate(-50%, -50%)"
-						bg={dividerBg}
-						px={4}
-						color={useColorModeValue('gray.400', 'gray.500')}
-						fontSize="xs"
-						fontWeight="medium"
-						textTransform="uppercase"
-						letterSpacing="wider"
-					>
-						yoki
-					</Text>
-				</Box>
-
-				<SimAuthProvider>
-					<SimLogin variant="auth" />
-				</SimAuthProvider>
 			</Stack>
 		</Box>
 	);
