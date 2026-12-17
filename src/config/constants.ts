@@ -46,7 +46,7 @@ export const courseCategory = [
     '9-sinf',
     '10-sinf',
     '11-sinf',
-    "Qo'shimcha fanlar",
+    "Yangi avlod darsliklari",
 ];
 export const courseLevel = ['Boshlang\'ich', 'O\'rta', 'Professional'];
 
