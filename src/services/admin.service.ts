@@ -70,17 +70,19 @@ export const AdminService = {
 	},
 
 	async blockDirektor(direktorId: string) {
-		const { data } = await $axios.put(`/direktors/${direktorId}/block`);
+		const { data } = await $axios.put(`${getAdminUrl('block-direktor')}`, { direktorId });
 		return data;
 	},
 
 	async unblockDirektor(direktorId: string) {
-		const { data } = await $axios.put(`/direktors/${direktorId}/unblock`);
+		const { data } = await $axios.put(`${getAdminUrl('unblock-direktor')}`, { direktorId });
 		return data;
 	},
 
 	async deleteDirektor(direktorId: string) {
-		const { data } = await $axios.delete(`/direktors/${direktorId}`);
+		const { data } = await $axios.delete(`${getAdminUrl('delete-direktor')}`, {
+			data: { direktorId },
+		});
 		return data;
 	},
 
