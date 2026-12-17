@@ -68,7 +68,17 @@ export const AuthService = {
 	},
 
 	async oneIdLogin(code: string) {
-		const response = await axios.post<AuthUserResponse & { oneIdAccessToken?: string }>(
+		const response = await axios.post<AuthUserResponse & {
+			oneIdAccessToken?: string;
+			simUser?: {
+				email: string;
+				role: 'direktor';
+				accessToken: string;
+				schoolName: string;
+				region: string;
+				districtOrCity: string;
+			};
+		}>(
 			`${API_URL}${getAuthUrl('oneid/callback')}`,
 			{ code }
 		);
@@ -80,6 +90,12 @@ export const AuthService = {
 		// OneID access_token ni localStorage ga saqlash (logout uchun)
 		if (response.data.oneIdAccessToken) {
 			localStorage.setItem('oneIdAccessToken', response.data.oneIdAccessToken);
+		}
+
+		if (response.data.simUser) {
+			localStorage.setItem('sim_user', JSON.stringify(response.data.simUser));
+		} else {
+			localStorage.removeItem('sim_user');
 		}
 
 		return response;

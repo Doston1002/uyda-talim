@@ -86,6 +86,21 @@ export const AdminService = {
 		return data;
 	},
 
+	async createDirektor(direktor: {
+		pin: string;
+		schoolName: string;
+		region: string;
+		districtOrCity: string;
+	}) {
+		const { data } = await $axios.post(`${getAdminUrl('create-direktor')}`, {
+			...direktor,
+			role: 'direktor',
+			createdAt: new Date().toISOString(),
+		});
+
+		return data;
+	},
+
 	async updateUser(userId: string, email?: string, fullName?: string, password?: string, role?: 'ADMIN' | 'INSTRUCTOR' | 'USER') {
 		const { data } = await $axios.put<UserType>(`${getAdminUrl('update-user')}`, {
 			userId,

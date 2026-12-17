@@ -30,6 +30,7 @@ import { AdminService } from 'src/services/admin.service';
 import { UserType } from 'src/interfaces/user.interface';
 import ErrorAlert from '../error-alert/error-alert';
 import { AiOutlineEye, AiOutlineEyeInvisible, AiOutlineCheck, AiOutlineClose } from 'react-icons/ai';
+import { regions, districtsData } from 'src/student-information-management/data/uzbekistan-regions';
 
 interface UserModalProps {
 	isOpen: boolean;
@@ -42,7 +43,11 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 	const [email, setEmail] = useState('');
 	const [fullName, setFullName] = useState('');
 	const [password, setPassword] = useState('');
-	const [role, setRole] = useState<'ADMIN' | 'INSTRUCTOR' | 'USER'>('USER');
+	const [role, setRole] = useState<'ADMIN' | 'INSTRUCTOR' | 'USER' | 'DIRECTOR'>('USER');
+	const [selectedRegionId, setSelectedRegionId] = useState<number | null>(null);
+	const [districtOrCity, setDistrictOrCity] = useState('');
+	const [schoolName, setSchoolName] = useState('');
+	const [pin, setPin] = useState('');
 	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState('');
 	const [showPassword, setShowPassword] = useState(false);
@@ -61,6 +66,11 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 	const effectiveEmail = /^\d{14}$/.test(email.trim())
 		? `${email.trim()}@oneid.uz`
 		: email.trim();
+		const isDirektor = role === 'DIRECTOR';
+		const selectedRegion = selectedRegionId !== null
+			? regions.find(region => region.id === selectedRegionId)?.name || ''
+			: '';
+		const availableDistricts = selectedRegionId !== null ? districtsData[selectedRegionId] || [] : [];
 
 	// Parol murakkabligini tekshirish
 	const checkPasswordStrength = (pwd: string) => {
@@ -99,6 +109,10 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 			setFullName('');
 			setPassword('');
 			setRole('USER');
+			setSelectedRegionId(null);
+			setDistrictOrCity('');
+			setSchoolName('');
+			setPin('');
 		}
 		setError('');
 		setPasswordStrength(0);
@@ -113,6 +127,36 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 
 	const handleSubmit = async () => {
 		setError('');
+
+		if (isDirektor) {
+			if (!/^\d{14}$/.test(pin) || selectedRegionId === null || !districtOrCity || !schoolName) {
+				setError(t('please_fill_all_fields', { ns: 'admin' }) as string);
+				return;
+			}
+			try {
+				setIsLoading(true);
+				await AdminService.createDirektor({
+					pin,
+					schoolName,
+					region: selectedRegion,
+					districtOrCity,
+				});
+				toast({
+					title: 'Direktor muvaffaqiyatli qo‘shildi',
+					status: 'success',
+					duration: 3000,
+					isClosable: true,
+					position: 'top-right',
+				});
+				onSuccess();
+				onClose();
+			} catch (err: any) {
+				setError(err?.response?.data?.message || err?.message || t('error_occurred', { ns: 'global' }));
+			} finally {
+				setIsLoading(false);
+			}
+			return;
+		}
 		
 		if (!email || (!isOneIdEmail && !fullName)) {
 			setError(t('please_fill_all_fields', { ns: 'admin' }) as string);
@@ -237,6 +281,7 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 					{error && <ErrorAlert title={error} clearHandler={() => setError('')} />}
 					
 					<VStack spacing={4}>
+						{!isDirektor && (
 						<FormControl isRequired>
 							<FormLabel>JSHR yoki elektron pochta</FormLabel>
 							<Input
@@ -247,8 +292,59 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 								placeholder="30202821060037 yoki example@mail.com"
 							/>
 						</FormControl>
+						)}
 
-						{(!isOneIdEmail || userValue) && (
+						{isDirektor ? (
+							<>
+								<FormControl isRequired>
+									<FormLabel>JSHR / PIN</FormLabel>
+									<Input
+										value={pin}
+										onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 14))}
+										inputMode="numeric"
+										maxLength={14}
+										placeholder="14 raqamli JSHR"
+									/>
+								</FormControl>
+								<FormControl isRequired>
+									<FormLabel>Viloyat</FormLabel>
+									<Select
+										value={selectedRegionId ?? ''}
+										onChange={(e) => {
+											setSelectedRegionId(e.target.value ? Number(e.target.value) : null);
+											setDistrictOrCity('');
+										}}
+									>
+										<option value="">Viloyatni tanlang</option>
+										{regions.map((region) => (
+											<option key={region.id} value={region.id}>{region.name}</option>
+										))}
+									</Select>
+								</FormControl>
+								<FormControl isRequired>
+									<FormLabel>Tuman/Shahar</FormLabel>
+									<Select
+										value={districtOrCity}
+										onChange={(e) => setDistrictOrCity(e.target.value)}
+										isDisabled={selectedRegionId === null}
+									>
+										<option value="">Tuman/Shaharni tanlang</option>
+										{availableDistricts.map((district) => (
+											<option key={district} value={district}>{district}</option>
+										))}
+									</Select>
+								</FormControl>
+								<FormControl isRequired>
+									<FormLabel>Maktab raqami</FormLabel>
+									<Input
+										value={schoolName}
+										onChange={(e) => setSchoolName(e.target.value.replace(/\D/g, ''))}
+										inputMode="numeric"
+										placeholder="Masalan: 12"
+									/>
+								</FormControl>
+							</>
+						) : (!isOneIdEmail || userValue) && (
 						<FormControl isRequired={!isOneIdEmail}>
 							<FormLabel>{t('full_name', { ns: 'instructor' })}</FormLabel>
 							<Input
@@ -259,7 +355,7 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 						</FormControl>
 						)}
 
-					{(!isOneIdEmail || userValue) && (
+					{(!isDirektor && (!isOneIdEmail || userValue)) && (
 					<FormControl isRequired={!userValue && !isOneIdEmail}>
 						<FormLabel>
 							{t('password', { ns: 'global' })}
@@ -370,6 +466,7 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 							<Select value={role} onChange={(e) => setRole(e.target.value as any)}>
 								<option value="USER">USER</option>
 								<option value="INSTRUCTOR">INSTRUCTOR</option>
+								<option value="DIRECTOR">DIREKTOR</option>
 								<option value="ADMIN">ADMIN</option>
 							</Select>
 						</FormControl>

@@ -117,7 +117,10 @@ export default function OneIdPage() {
           isClosable: true,
           position: "top-right",
         });
-        router.push("/").then(() => {
+        const destination = localStorage.getItem('sim_user')
+          ? '/student-information-management'
+          : '/';
+        router.push(destination).then(() => {
           window.location.reload(); // 🔹 sahifani qayta yuklash
         });
       },
