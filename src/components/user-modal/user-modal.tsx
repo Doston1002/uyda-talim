@@ -57,7 +57,7 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 
 	const toast = useToast();
 	const { t } = useTranslation();
-	const isOneIdEmail = /^\d{14}$/.test(email.trim()) || /@oneid\.uz$/i.test(email.trim());
+		const isOneIdEmail = /^\d{14}$/.test(email.trim()) || /@oneid\.uz$/i.test(email.trim());
 	const effectiveEmail = /^\d{14}$/.test(email.trim())
 		? `${email.trim()}@oneid.uz`
 		: email.trim();
@@ -80,6 +80,13 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 	useEffect(() => {
 		checkPasswordStrength(password);
 	}, [password]);
+
+	useEffect(() => {
+		if (isOneIdEmail) {
+			setFullName('');
+			setPassword('');
+		}
+	}, [isOneIdEmail]);
 
 	useEffect(() => {
 		if (userValue) {
@@ -231,9 +238,10 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 					
 					<VStack spacing={4}>
 						<FormControl isRequired>
-							<FormLabel>{t('email', { ns: 'instructor' })}</FormLabel>
+							<FormLabel>JSHR yoki elektron pochta</FormLabel>
 							<Input
-								type="email"
+								type="text"
+								inputMode={/^\d*$/.test(email) ? 'numeric' : 'email'}
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
 								placeholder="30202821060037 yoki example@mail.com"
