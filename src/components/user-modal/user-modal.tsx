@@ -57,6 +57,10 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 
 	const toast = useToast();
 	const { t } = useTranslation();
+	const isOneIdEmail = /^\d{14}$/.test(email.trim()) || /@oneid\.uz$/i.test(email.trim());
+	const effectiveEmail = /^\d{14}$/.test(email.trim())
+		? `${email.trim()}@oneid.uz`
+		: email.trim();
 
 	// Parol murakkabligini tekshirish
 	const checkPasswordStrength = (pwd: string) => {
@@ -103,19 +107,29 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 	const handleSubmit = async () => {
 		setError('');
 		
-		if (!email || !fullName) {
+		if (!email || (!isOneIdEmail && !fullName)) {
 			setError(t('please_fill_all_fields', { ns: 'admin' }) as string);
 			return;
 		}
 
 		// Email formatini tekshirish
 		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-		if (!emailRegex.test(email)) {
+		if (!isOneIdEmail && !emailRegex.test(email)) {
 			setError(t('email_is_invalid', { ns: 'global' }) as string);
 			return;
 		}
 
-		if (!userValue && !password) {
+		if (isOneIdEmail) {
+			const pin = /^\d{14}$/.test(email.trim())
+				? email.trim()
+				: email.slice(0, email.lastIndexOf('@')).trim();
+			if (!/^\d{14}$/.test(pin)) {
+				setError('JSHR 14 ta raqamdan iborat bo\'lishi kerak');
+				return;
+			}
+		}
+
+		if (!userValue && !isOneIdEmail && !password) {
 			setError(t('password_is_required', { ns: 'global' }) as string);
 			return;
 		}
@@ -151,7 +165,7 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 				// Update existing user
 				await AdminService.updateUser(
 					userValue.id,
-					email,
+					effectiveEmail,
 					fullName,
 					password || undefined,
 					role
@@ -166,7 +180,12 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 				});
 			} else {
 				// Create new user
-				await AdminService.createUser(email, fullName, password, role);
+				await AdminService.createUser(
+					effectiveEmail,
+					isOneIdEmail ? undefined : fullName,
+					isOneIdEmail ? undefined : password,
+					role
+				);
 				
 				toast({
 					title: t('successfully_created_user', { ns: 'admin' }),
@@ -217,11 +236,12 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 								type="email"
 								value={email}
 								onChange={(e) => setEmail(e.target.value)}
-								placeholder="example@mail.com"
+								placeholder="30202821060037 yoki example@mail.com"
 							/>
 						</FormControl>
 
-						<FormControl isRequired>
+						{(!isOneIdEmail || userValue) && (
+						<FormControl isRequired={!isOneIdEmail}>
 							<FormLabel>{t('full_name', { ns: 'instructor' })}</FormLabel>
 							<Input
 								value={fullName}
@@ -229,8 +249,10 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 								placeholder={t('full_name', { ns: 'instructor' }) || ''}
 							/>
 						</FormControl>
+						)}
 
-					<FormControl isRequired={!userValue}>
+					{(!isOneIdEmail || userValue) && (
+					<FormControl isRequired={!userValue && !isOneIdEmail}>
 						<FormLabel>
 							{t('password', { ns: 'global' })}
 							{userValue && ` (${t('leave_empty_to_keep', { ns: 'admin' })})`}
@@ -333,6 +355,7 @@ const UserModal: FC<UserModalProps> = ({ isOpen, onClose, userValue, onSuccess }
 							</Box>
 						)}
 					</FormControl>
+					)}
 
 						<FormControl isRequired>
 							<FormLabel>{t('role', { ns: 'admin' })}</FormLabel>

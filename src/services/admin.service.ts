@@ -75,7 +75,7 @@ export const AdminService = {
 		return data;
 	},
 
-	async createUser(email: string, fullName: string, password: string, role?: 'ADMIN' | 'INSTRUCTOR' | 'USER') {
+	async createUser(email: string, fullName?: string, password?: string, role?: 'ADMIN' | 'INSTRUCTOR' | 'USER') {
 		const { data } = await $axios.post<UserType>(`${getAdminUrl('create-user')}`, {
 			email,
 			fullName,
