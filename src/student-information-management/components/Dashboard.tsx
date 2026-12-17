@@ -105,33 +105,21 @@ export function Dashboard({ students }: DashboardProps) {
           return (
             <div
               key={index}
-              className={`group relative bg-white rounded-xl border border-gray-200 shadow-sm p-6 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 overflow-hidden`}
+              className={`group relative bg-white rounded-2xl border border-gray-200 shadow-sm p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 overflow-hidden`}
             >
-              <div
-                className={`absolute top-0 left-0 right-0 h-1 ${
-                  isAdmin ? 'bg-blue-500' : `bg-gradient-to-r ${card.gradient}`
-                }`}
-              />
+              <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${card.gradient}`} />
 
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-500 mb-2">{card.title}</p>
                   <p
-                    className={
-                      isAdmin
-                        ? 'text-4xl font-bold text-gray-900'
-                        : `text-4xl font-bold bg-gradient-to-r ${card.gradient} bg-clip-text text-transparent`
-                    }
+                    className={`text-4xl font-bold bg-gradient-to-r ${card.gradient} bg-clip-text text-transparent`}
                   >
                     {card.value}
                   </p>
                 </div>
                 <div
-                  className={
-                    isAdmin
-                      ? 'shrink-0 w-14 h-14 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm'
-                      : `shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br ${card.gradient} flex items-center justify-center shadow-md ring-4 ${card.ring} group-hover:scale-105 transition-transform`
-                  }
+                  className={`shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br ${card.gradient} flex items-center justify-center shadow-md ring-4 ${card.ring} group-hover:scale-105 transition-transform`}
                 >
                   <Icon className="w-7 h-7 text-white" />
                 </div>
@@ -141,8 +129,8 @@ export function Dashboard({ students }: DashboardProps) {
         })}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div className={`px-6 py-5 border-b border-gray-200 ${isAdmin ? 'bg-white' : 'bg-gradient-to-r from-gray-50 to-white'}`}>
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="px-6 py-5 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
           <h2 className="flex items-center gap-3 text-lg font-bold text-gray-800">
             <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${theme.iconBg} flex items-center justify-center shadow-sm`}>
               {isAdmin ? (

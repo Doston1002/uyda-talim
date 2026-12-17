@@ -109,7 +109,7 @@ export function StudentDetail({ student, onClose }: StudentDetailProps) {
             <div>
               <h3 className="text-lg font-bold text-gray-900">{student.fullName}</h3>
               <p className="text-sm text-gray-500">
-                {student.class} &middot; {student.schoolName}
+                {student.class || '—'} &middot; {student.schoolName || '—'}
               </p>
               <span
                 className={`inline-flex mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -127,93 +127,94 @@ export function StudentDetail({ student, onClose }: StudentDetailProps) {
           <div>
             <SectionTitle>Asosiy ma&apos;lumotlar</SectionTitle>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <InfoItem icon={Calendar} label="Tug'ilgan sana" value={student.birthDate} />
-              <InfoItem icon={Calendar} label="O'quv yili" value={student.academicYear} />
-              <InfoItem icon={Phone} label="Telefon" value={student.phone} />
-              <InfoItem icon={MapPin} label="Manzil" value={student.address} />
-           
+              <InfoItem icon={GraduationCap} label="Sinf" value={student.class || '—'} />
+              <InfoItem icon={MapPin} label="Maktab" value={student.schoolName || '—'} />
+              <InfoItem
+                icon={Award}
+                label="Ta'lim turi"
+                value={student.educationType === 'inklyuziv' ? 'Inklyuziv ta’lim' : student.educationType === 'uyda' ? 'Uyda ta’lim' : '—'}
+              />
+              <InfoItem icon={Calendar} label="Tug'ilgan sana" value={student.birthDate || '—'} />
+              <InfoItem icon={Calendar} label="O'quv yili" value={student.academicYear || '—'} />
+              <InfoItem icon={Phone} label="Ota-ona telefoni" value={student.phone || '—'} />
+              <InfoItem icon={MapPin} label="Manzil" value={student.address || '—'} />
             </div>
           </div>
 
-          {(student.region || student.districtOrCity) && (
-            <div>
-              <SectionTitle>Joylashuv ma&apos;lumotlari</SectionTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <InfoItem icon={MapPinned} label="Yashash manzilining tanlang" value={student.region} />
-                <InfoItem icon={MapPinned} label="Tuman/Shahar" value={student.districtOrCity} />
-              </div>
+          <div>
+            <SectionTitle>Joylashuv ma&apos;lumotlari</SectionTitle>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <InfoItem icon={MapPinned} label="Viloyat" value={student.region || '—'} />
+              <InfoItem icon={MapPinned} label="Tuman/Shahar" value={student.districtOrCity || '—'} />
             </div>
-          )}
+          </div>
 
-          {(student.teacherName || student.teacherPhone) && (
-            <div>
-              <SectionTitle>O&apos;qituvchi ma&apos;lumotlari</SectionTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <InfoItem icon={GraduationCap} label="O'qituvchi ismi" value={student.teacherName} />
-                <InfoItem icon={Phone} label="O'qituvchi telefoni" value={student.teacherPhone} />
-              </div>
+          <div>
+            <SectionTitle>O&apos;qituvchi ma&apos;lumotlari</SectionTitle>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <InfoItem icon={GraduationCap} label="O'qituvchi ismi" value={student.teacherName || '—'} />
+              <InfoItem icon={Phone} label="O'qituvchi telefoni" value={student.teacherPhone || '—'} />
             </div>
-          )}
+          </div>
 
-          {(student.illnessType || student.conclusionDate || student.uploadedFiles?.length) && (
-            <div>
-              <SectionTitle>Tibbiy ma&apos;lumotlar</SectionTitle>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-                <InfoItem
-                  icon={Stethoscope}
-                  label="Kasallik turi"
-                  value={student.illnessType ? getIllnessLabel(student.illnessType) : undefined}
-                />
-                {student.educationType === 'uyda' ? (
-                  <InfoItem icon={Calendar} label="Amal qilish muddati" value={student.illnessEndDate} />
-                ) : (
-                  <>
-                    <InfoItem icon={Calendar} label="Xulosa berilgan sana" value={student.conclusionDate} />
-                    <InfoItem icon={Calendar} label="Ta'lim muddati tugash sanasi" value={illnessEndDisplay} />
-                  </>
-                )}
+          <div>
+            <SectionTitle>Tibbiy ma&apos;lumotlar</SectionTitle>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+              <InfoItem
+                icon={Stethoscope}
+                label="Kasallik turi"
+                value={student.illnessType ? getIllnessLabel(student.illnessType) : '—'}
+              />
+              <InfoItem icon={Calendar} label="Xulosa berilgan sana" value={student.conclusionDate || '—'} />
+              <InfoItem icon={Calendar} label="Amal qilish muddati" value={illnessEndDisplay || '—'} />
+            </div>
+            {student.uploadedFiles && student.uploadedFiles.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-gray-400">Xulosalar / Fayllar</p>
+                {student.uploadedFiles.map((f, idx) => (
+                  <a
+                    key={f.filename || idx}
+                    href={`${getSimApiUrl()}/students/download/${encodeURIComponent(f.filename)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-3 p-3 rounded-xl border border-indigo-100 bg-indigo-50 hover:bg-indigo-100 transition-colors group"
+                  >
+                    <FileText className="w-5 h-5 text-indigo-500 shrink-0" />
+                    <span className="text-sm font-medium text-indigo-700 flex-1 truncate">
+                      {getDisplayFileName(f.originalname, f.filename)}
+                    </span>
+                    <Download className="w-4 h-4 text-indigo-400 group-hover:text-indigo-600 shrink-0" />
+                  </a>
+                ))}
               </div>
-              {student.uploadedFiles && student.uploadedFiles.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-gray-400">Xulosalar / Fayllar</p>
-                  {student.uploadedFiles.map((f, idx) => (
-                    <a
-                      key={idx}
-                      href={`${getSimApiUrl()}/students/download/${encodeURIComponent(f.filename)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-3 p-3 rounded-xl border border-indigo-100 bg-indigo-50 hover:bg-indigo-100 transition-colors group"
-                    >
-                      <FileText className="w-5 h-5 text-indigo-500 shrink-0" />
-                      <span className="text-sm font-medium text-indigo-700 flex-1 truncate">
-                        {getDisplayFileName(f.originalname, f.filename)}
-                      </span>
-                      <Download className="w-4 h-4 text-indigo-400 group-hover:text-indigo-600 shrink-0" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+            ) : (
+              <p className="text-sm text-gray-500">Tibbiy hujjat yuklanmagan</p>
+            )}
+          </div>
 
-          {student.notes && (
-            <div>
-              <SectionTitle>Izoh</SectionTitle>
-              <p className="text-sm text-gray-700 bg-gray-50 border border-gray-100 rounded-xl p-4 leading-relaxed">
-                {student.notes}
-              </p>
+          <div>
+            <SectionTitle>Qo&apos;shimcha ma&apos;lumotlar</SectionTitle>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <InfoItem icon={FileText} label="Izoh" value={student.notes || '—'} />
+              <InfoItem icon={Award} label="Ta'lim sharoitlari" value={student.accommodations || '—'} />
             </div>
-          )}
+          </div>
 
           <div className="pt-4 border-t border-gray-100 flex flex-wrap gap-4 text-xs text-gray-400">
             <span>
               Kiritilgan:{' '}
               <strong className="text-gray-600">
-                {new Date(student.createdAt).toLocaleString('uz-UZ')}
+                {student.createdAt ? new Date(student.createdAt).toLocaleString('uz-UZ') : '—'}
               </strong>
             </span>
+            <span className="break-all">
+              Kiritgan: <strong className="text-gray-600">{student.createdBy || '—'}</strong>
+            </span>
             <span>
-              Kiritgan: <strong className="text-gray-600">{student.createdBy}</strong>
+              Kiritgan foydalanuvchi turi:{' '}
+              <strong className="text-gray-600">
+                {student.createdByRole === 'admin' ? 'Admin' : student.createdByRole === 'direktor' ? 'Direktor' : '—'}
+              </strong>
             </span>
           </div>
         </div>

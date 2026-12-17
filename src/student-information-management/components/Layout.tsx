@@ -180,9 +180,7 @@ export function Layout({ children, currentPage, onNavigate }: LayoutProps) {
                 aria-current={currentPage === item.id ? 'page' : undefined}
                 className={`w-full h-14 px-4 rounded-xl flex items-center gap-3 text-[15px] font-semibold transition-colors ${
                   currentPage === item.id
-                    ? user?.role === 'admin'
-                      ? 'bg-blue-50 text-blue-700 border border-blue-100'
-                      : 'bg-gray-900 text-white'
+                    ? 'bg-gray-900 text-white'
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >

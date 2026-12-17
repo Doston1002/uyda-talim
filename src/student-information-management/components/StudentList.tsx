@@ -284,22 +284,14 @@ export function StudentList({ students, onViewStudent, onDeleteStudent, onUpdate
           <>
             <button
               onClick={exportToExcel}
-              className={
-                isAdmin
-                  ? 'inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-300 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50'
-                  : `${simBtnPrimary} bg-green-600 !text-gray-600 hover:bg-green-700 shadow-sm min-w-[200px] justify-center`
-              }
+              className={`${simBtnPrimary} bg-green-600 !text-gray-600 hover:bg-green-700 shadow-sm min-w-[200px] justify-center`}
             >
               <Download className="w-5 h-5 !text-gray-600" />
               Excel yuklab olish
             </button>
             <button
               onClick={exportToPDF}
-              className={
-                isAdmin
-                  ? 'inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-300 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50'
-                  : `${simBtnPrimary} !text-gray-600 bg-red-500 hover:bg-red-600 shadow-sm min-w-[200px] justify-center`
-              }
+              className={`${simBtnPrimary} !text-gray-600 bg-red-500 hover:bg-red-600 shadow-sm min-w-[200px] justify-center`}
             >
               <FileText className="w-5 h-5 !text-gray-600" />
               PDF yuklab olish

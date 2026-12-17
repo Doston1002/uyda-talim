@@ -4,8 +4,28 @@ import { API_URL, getAdminUrl, getCourseUrl, getUserUrl } from 'src/config/api.c
 import { CourseType } from 'src/interfaces/course.interface';
 import { InstructorType } from 'src/interfaces/instructor.interface';
 import { UserType } from 'src/interfaces/user.interface';
+import { SimDirectorSummary, SimStatistics, SimStudentSummary } from 'src/interfaces/sim-statistics.interface';
 
 export const AdminService = {
+	async getSimStatistics() {
+		const { data } = await $axios.get<SimStatistics>(`${getAdminUrl('sim-statistics')}`);
+		return data;
+	},
+
+	async getSimStudents() {
+		const { data } = await $axios.get<SimStudentSummary[]>(`${getAdminUrl('sim-students')}`, {
+			params: { limit: 5000 },
+		});
+		return data;
+	},
+
+	async getSimDirektors() {
+		const { data } = await $axios.get<SimDirectorSummary[]>(`${getAdminUrl('sim-direktors')}`, {
+			params: { limit: 5000 },
+		});
+		return data;
+	},
+
 	async getAllCourses() {
 		const { data } = await axios.get<CourseType[]>(
 			`${API_URL}${getCourseUrl('admin-all-courses')}`
@@ -66,23 +86,6 @@ export const AdminService = {
 				headers: { Authorization: `Bearer ${token}` },
 			},
 		);
-		return data;
-	},
-
-	async blockDirektor(direktorId: string) {
-		const { data } = await $axios.put(`${getAdminUrl('block-direktor')}`, { direktorId });
-		return data;
-	},
-
-	async unblockDirektor(direktorId: string) {
-		const { data } = await $axios.put(`${getAdminUrl('unblock-direktor')}`, { direktorId });
-		return data;
-	},
-
-	async deleteDirektor(direktorId: string) {
-		const { data } = await $axios.delete(`${getAdminUrl('delete-direktor')}`, {
-			data: { direktorId },
-		});
 		return data;
 	},
 

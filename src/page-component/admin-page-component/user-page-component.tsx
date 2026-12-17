@@ -122,14 +122,6 @@ const UserPageComponent = () => {
 		moreAdminUser({ limit: String(limit), token });
 	};
 
-	const refreshRoleUsers = () => {
-		const token = Cookies.get('refresh');
-		AdminService.getUsersByRole(roleFilter, limit, token)
-			.then(setRoleUsers)
-			.catch(() => setRoleUsers([]));
-		AdminService.getUserRoleStats(token).then(setRoleStats).catch(() => undefined);
-	};
-
 	const handleAddUser = () => {
 		setSelectedUser(null);
 		onOpen();
@@ -138,36 +130,6 @@ const UserPageComponent = () => {
 	const handleEditUser = (user: UserType) => {
 		setSelectedUser(user);
 		onOpen();
-	};
-
-	const handleDirektorBlock = async (direktor: UserType) => {
-		try {
-			setBlockingUser(direktor.id);
-			if (direktor.isBlocked) {
-				await AdminService.unblockDirektor(direktor.id);
-				toast({ title: 'Direktor bloki ochildi', status: 'success', duration: 3000, isClosable: true });
-			} else {
-				if (!window.confirm(`"${direktor.email}" direktorini bloklashni xohlaysizmi?`)) return;
-				await AdminService.blockDirektor(direktor.id);
-				toast({ title: 'Direktor bloklandi', status: 'success', duration: 3000, isClosable: true });
-			}
-			refreshRoleUsers();
-		} catch (error: any) {
-			toast({ title: error?.response?.data?.message || 'Direktor holatini o\'zgartirishda xatolik', status: 'error', duration: 3000, isClosable: true });
-	} finally {
-			setBlockingUser(null);
-		}
-	};
-
-	const handleDirektorDelete = async (direktor: UserType) => {
-		if (!window.confirm(`"${direktor.email}" direktorini o'chirishni xohlaysizmi?`)) return;
-		try {
-			await AdminService.deleteDirektor(direktor.id);
-			toast({ title: 'Direktor o\'chirildi', status: 'success', duration: 3000, isClosable: true });
-			refreshRoleUsers();
-		} catch (error: any) {
-			toast({ title: error?.response?.data?.message || 'Direktorni o\'chirishda xatolik', status: 'error', duration: 3000, isClosable: true });
-		}
 	};
 
 	const handleDeleteUser = async (userId: string, userEmail: string) => {
@@ -412,30 +374,7 @@ const UserPageComponent = () => {
 									</Td>
 									<Td>
 										{user.role === 'DIRECTOR' ? (
-											<Box display="flex" gap={2}>
-												<IconButton
-													aria-label="Direktorni tahrirlash"
-													icon={<AiOutlineEdit />}
-													size="sm"
-													colorScheme="blue"
-													onClick={() => window.location.assign('/student-information-management')}
-												/>
-												<IconButton
-													aria-label={user.isBlocked ? 'Direktor blokini ochish' : 'Direktorni bloklash'}
-													icon={user.isBlocked ? <AiOutlineUnlock /> : <AiOutlineLock />}
-													size="sm"
-													colorScheme={user.isBlocked ? 'green' : 'orange'}
-													isLoading={blockingUser === user.id}
-													onClick={() => handleDirektorBlock(user)}
-												/>
-												<IconButton
-													aria-label="Direktorni o'chirish"
-													icon={<AiOutlineDelete />}
-													size="sm"
-													colorScheme="red"
-													onClick={() => handleDirektorDelete(user)}
-												/>
-											</Box>
+											<Box color="gray.500">—</Box>
 										) : (
 											<Select
 												value={user.role || 'USER'}

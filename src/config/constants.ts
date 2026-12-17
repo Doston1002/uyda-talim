@@ -463,4 +463,19 @@ export const adminSidebar = [
 		icon: FaQuestionCircle,
 		route: 'questions',
 	},
+	{
+		name: 'director_statistics_overview',
+		icon: FaListAlt,
+		route: 'director-statistics',
+	},
+	{
+		name: 'student_statistics',
+		icon: FaUserGraduate,
+		route: 'student-statistics',
+	},
+	{
+		name: 'director_statistics',
+		icon: FaUserGraduate,
+		route: 'directors',
+	},
 ];

@@ -22,8 +22,6 @@ interface SimAuthContextType {
   addDirektor: (direktor: Direktor) => Promise<void>;
   updateDirektor: (id: string, direktor: Direktor) => Promise<void>;
   deleteDirektor: (id: string) => Promise<void>;
-  blockDirektor: (id: string) => Promise<void>;
-  unblockDirektor: (id: string) => Promise<void>;
   getDirektorCredentialsForExport: () => Promise<Direktor[]>;
 }
 
@@ -190,28 +188,6 @@ export function SimAuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const blockDirektor = async (id: string) => {
-    const res = await fetch(`${API_URL}/direktors/${id}/block`, {
-      method: 'PUT',
-      headers: authorizationHeaders(),
-    });
-    if (!res.ok) throw new Error('Direktorni bloklashda xatolik');
-    const data = await res.json();
-    const norm = { ...data, id: data.id || data._id };
-    setDirektorlar(prev => prev.map(d => d.id === id ? norm : d));
-  };
-
-  const unblockDirektor = async (id: string) => {
-    const res = await fetch(`${API_URL}/direktors/${id}/unblock`, {
-      method: 'PUT',
-      headers: authorizationHeaders(),
-    });
-    if (!res.ok) throw new Error('Direktor blokini ochishda xatolik');
-    const data = await res.json();
-    const norm = { ...data, id: data.id || data._id };
-    setDirektorlar(prev => prev.map(d => d.id === id ? norm : d));
-  };
-
   const getDirektorCredentialsForExport = async (): Promise<Direktor[]> => {
     const res = await fetch(`${API_URL}/direktors/export-credentials`, {
       headers: authorizationHeaders(),
@@ -233,8 +209,6 @@ export function SimAuthProvider({ children }: { children: ReactNode }) {
         addDirektor,
         updateDirektor,
         deleteDirektor,
-        blockDirektor,
-        unblockDirektor,
         getDirektorCredentialsForExport,
       }}
     >

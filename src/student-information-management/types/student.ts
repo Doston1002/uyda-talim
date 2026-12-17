@@ -28,5 +28,6 @@ export interface Student {
     size?: number;
   }>;
   createdBy: string;
+  createdByRole?: 'admin' | 'direktor';
   createdAt: string;
 }

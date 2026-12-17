@@ -8,7 +8,7 @@ import { SimEmptyState } from './SimEmptyState';
 import { SimModal } from './SimModal';
 import { SimFormField, simBaseInputClass } from './SimFormField';
 import { simSelect, simBtnPrimary, simBtnSecondary } from '../sim-ui';
-import { UserPlus, Edit2, Trash2, UserCog, Eye, EyeOff, Download, Lock, Unlock } from 'lucide-react';
+import { UserPlus, Edit2, Trash2, UserCog, Eye, EyeOff, Download } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildDirektorEmail, generatePassword } from '../utils/direktor-credentials';
 import * as XLSX from 'xlsx';
@@ -19,8 +19,6 @@ export function DirektorManagement() {
     addDirektor,
     updateDirektor,
     deleteDirektor,
-    blockDirektor,
-    unblockDirektor,
     getDirektorCredentialsForExport,
   } = useSimAuth();
   const theme = getSimRoleTheme('admin');
@@ -147,21 +145,6 @@ export function DirektorManagement() {
     }
   };
 
-  const handleBlock = async (direktor: Direktor) => {
-    try {
-      if (direktor.isBlocked) {
-        await unblockDirektor(direktor.id);
-        toast.success('Direktor bloki ochildi');
-      } else {
-        if (!confirm('Direktorni bloklashni xohlaysizmi?')) return;
-        await blockDirektor(direktor.id);
-        toast.success('Direktor bloklandi');
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Amalni bajarishda xatolik');
-    }
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -224,14 +207,14 @@ export function DirektorManagement() {
             <button
               onClick={exportToExcel}
               disabled={isExporting}
-              className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-white border border-gray-300 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-60"
+              className={`${simBtnPrimary} !text-gray-600 bg-green-600 hover:bg-green-700 shadow-sm min-w-[220px] justify-center`}
             >
               <Download className="w-5 h-5 !text-gray-600" />
               {isExporting ? 'Excel tayyorlanmoqda...' : 'Excel yuklab olish'}
             </button>
             <button
               onClick={openAddForm}
-              className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-700"
+              className={`${simBtnPrimary} bg-gradient-to-r !text-gray-600 ${theme.gradient} ${theme.gradientHover} shadow-md min-w-[220px] justify-center`}
             >
               <UserPlus className="w-5 h-5 !text-gray-600" />
               Direktor qo&apos;shish
@@ -406,14 +389,13 @@ export function DirektorManagement() {
                 <th className="text-left py-4 px-6 font-bold text-gray-800 text-base whitespace-nowrap">Viloyat</th>
                 <th className="text-left py-4 px-6 font-bold text-gray-800 text-base whitespace-nowrap">Tuman/Shahar</th>
                 <th className="text-left py-4 px-6 font-bold text-gray-800 text-base whitespace-nowrap">Telefon</th>
-                <th className="text-left py-4 px-6 font-bold text-gray-800 text-base whitespace-nowrap">Holat</th>
                 <th className="text-left py-4 px-6 font-bold text-gray-800 text-base whitespace-nowrap">Amallar</th>
               </tr>
             </thead>
             <tbody>
                 {direktorlar.length === 0 ? (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={7}>
                     <SimEmptyState
                       icon={UserCog}
                       title="Direktorlar yo'q"
@@ -434,11 +416,6 @@ export function DirektorManagement() {
                     <td className="py-4 px-6 text-gray-700 text-base break-words">{direktor.districtOrCity}</td>
                     <td className="py-4 px-6 text-gray-700 text-base break-words">{direktor.phone}</td>
                     <td className="py-4 px-6">
-                      <span className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${direktor.isBlocked ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
-                        {direktor.isBlocked ? 'Bloklangan' : 'Faol'}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6">
                       <div className="flex flex-wrap items-center gap-1">
                         <button
                           onClick={() => handleEdit(direktor)}
@@ -446,17 +423,6 @@ export function DirektorManagement() {
                         >
                           <Edit2 className="w-5 h-5" />
                           Tahrirlash
-                        </button>
-                        <button
-                          onClick={() => handleBlock(direktor)}
-                          className={`inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border transition-all ${
-                            direktor.isBlocked
-                              ? 'text-green-600 hover:bg-green-50 border-green-100'
-                              : 'text-orange-600 hover:bg-orange-50 border-orange-100'
-                          }`}
-                          aria-label={direktor.isBlocked ? 'Blokni ochish' : 'Bloklash'}
-                        >
-                          {direktor.isBlocked ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
                         </button>
                         <button
                           onClick={() => handleDelete(direktor.id)}

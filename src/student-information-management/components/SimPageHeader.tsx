@@ -27,11 +27,7 @@ export function SimPageHeader({
         <div className="min-w-0">
           <div className="flex items-center gap-3 flex-wrap mb-2">
             <h1
-              className={
-                role === 'admin'
-                  ? 'text-2xl sm:text-3xl font-bold text-gray-900'
-                  : `text-2xl sm:text-3xl font-bold bg-gradient-to-r ${theme.gradient} bg-clip-text text-transparent`
-              }
+              className={`text-2xl sm:text-3xl font-bold bg-gradient-to-r ${theme.gradient} bg-clip-text text-transparent`}
             >
               {title}
             </h1>
