@@ -9,4 +9,5 @@ export interface Direktor {
   region: string;
   districtOrCity: string;
   createdAt: string;
+  isBlocked?: boolean;
 }

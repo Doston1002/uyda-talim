@@ -69,6 +69,21 @@ export const AdminService = {
 		return data;
 	},
 
+	async blockDirektor(direktorId: string) {
+		const { data } = await $axios.put(`/direktors/${direktorId}/block`);
+		return data;
+	},
+
+	async unblockDirektor(direktorId: string) {
+		const { data } = await $axios.put(`/direktors/${direktorId}/unblock`);
+		return data;
+	},
+
+	async deleteDirektor(direktorId: string) {
+		const { data } = await $axios.delete(`/direktors/${direktorId}`);
+		return data;
+	},
+
 	async searchUsers(query: string, limit: string) {
 		const { data } = await $axios.get<UserType[]>(`${getAdminUrl('search-users')}`, {
 			params: { email: query, limit },
