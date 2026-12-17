@@ -7,6 +7,7 @@ import {
 	Input,
 	InputGroup,
 	InputLeftElement,
+	Link,
 	Modal,
 	ModalBody,
 	ModalCloseButton,
@@ -29,7 +30,7 @@ import {
 	useToast,
 } from '@chakra-ui/react';
 import { useEffect, useMemo, useState } from 'react';
-import { AiOutlineSearch, AiOutlinePlus, AiOutlineEye, AiOutlineDelete } from 'react-icons/ai';
+import { AiOutlineSearch, AiOutlinePlus, AiOutlineEye, AiOutlineDelete, AiOutlineEdit } from 'react-icons/ai';
 import DirektorLayout from 'src/layouts/direktor';
 import { SimAuthProvider, useSimAuth } from 'src/student-information-management/contexts/SimAuthContext';
 import { getSimApiUrl } from 'src/student-information-management/api';
@@ -37,6 +38,8 @@ import { Student } from 'src/student-information-management/types/student';
 import { SimEducationMedicalFields, type EducationTypeValue } from 'src/student-information-management/components/SimEducationMedicalFields';
 import { calculateIllnessPeriod } from 'src/student-information-management/utils/illness-duration';
 import { districtsData, regions } from 'src/student-information-management/data/uzbekistan-regions';
+
+type StudentApiRecord = Student & { _id?: string };
 
 const emptyForm = {
 	fullName: '',
@@ -66,8 +69,10 @@ function StudentContent() {
 	const [form, setForm] = useState(emptyForm);
 	const [conclusionFile, setConclusionFile] = useState<File | null>(null);
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [deletingStudentId, setDeletingStudentId] = useState<string | null>(null);
 	const [selectedRegionId, setSelectedRegionId] = useState<number | null>(null);
 	const [selected, setSelected] = useState<Student | null>(null);
+	const [editingStudent, setEditingStudent] = useState<Student | null>(null);
 
 	const availableDistricts = useMemo(
 		() => selectedRegionId ? districtsData[selectedRegionId] || [] : [],
@@ -84,7 +89,11 @@ function StudentContent() {
 			headers: { Authorization: `Bearer ${user.accessToken}` },
 		})
 			.then(res => res.json())
-			.then(data => setStudents(Array.isArray(data) ? data : []))
+			.then(data => setStudents(
+				Array.isArray(data)
+					? data.map((record: StudentApiRecord) => ({ ...record, id: record.id || record._id || '' }))
+					: [],
+			))
 			.catch(() => setStudents([]));
 	};
 
@@ -107,59 +116,145 @@ function StudentContent() {
 			return;
 		}
 
-		const body = new FormData();
-		const formFields: Array<keyof typeof emptyForm> = [
-			'fullName',
-			'birthDate',
-			'class',
-			'phone',
-			'address',
-			'academicYear',
-			'notes',
-			'accommodations',
-			'educationType',
-			'teacherName',
-			'teacherPhone',
-			'region',
-			'districtOrCity',
-			'illnessType',
-		];
-		formFields.forEach(key => body.append(key, form[key]));
-		body.append('createdBy', user.email);
+		const payload: Record<string, string> = {
+			fullName: form.fullName,
+			birthDate: form.birthDate,
+			class: form.class,
+			phone: form.phone,
+			address: form.address,
+			academicYear: form.academicYear,
+			notes: form.notes,
+			accommodations: form.accommodations,
+			educationType: form.educationType,
+			teacherName: form.teacherName,
+			teacherPhone: form.teacherPhone,
+			region: form.region,
+			districtOrCity: form.districtOrCity,
+			illnessType: form.illnessType,
+		};
 		if (form.educationType === 'uyda') {
-			body.append('conclusionDate', '');
-			body.append('illnessEndDate', form.validityPeriod);
-			body.append('illnessEndDateMax', '');
+			payload.conclusionDate = '';
+			payload.illnessEndDate = form.validityPeriod;
+			payload.illnessEndDateMax = '';
 		} else {
-			body.append('conclusionDate', form.conclusionDate);
-			body.append('illnessEndDate', illnessPeriod?.endDate || '');
-			body.append('illnessEndDateMax', illnessPeriod?.endDateMax || '');
+			payload.conclusionDate = form.conclusionDate;
+			payload.illnessEndDate = illnessPeriod?.endDate || '';
+			payload.illnessEndDateMax = illnessPeriod?.endDateMax || '';
 		}
-		if (conclusionFile) body.append('file', conclusionFile);
 
 		setIsSubmitting(true);
 		try {
-			const response = await fetch(`${getSimApiUrl()}/students/upload`, {
-				method: 'POST',
-				headers: user.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {},
-				body,
-			});
+			let response: Response;
+			if (editingStudent) {
+				const studentId = editingStudent.id || (editingStudent as StudentApiRecord)._id;
+				if (!studentId) {
+					toast({ title: "O'quvchi identifikatori topilmadi", status: 'error', duration: 3000, isClosable: true });
+					return;
+				}
+
+				if (conclusionFile) {
+					const body = new FormData();
+					Object.entries(payload).forEach(([key, value]) => body.append(key, value));
+					body.append('file', conclusionFile);
+					response = await fetch(`${getSimApiUrl()}/students/${encodeURIComponent(studentId)}/upload`, {
+						method: 'PUT',
+						headers: user.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {},
+						body,
+					});
+				} else {
+					response = await fetch(`${getSimApiUrl()}/students/${encodeURIComponent(studentId)}`, {
+						method: 'PUT',
+						headers: {
+							'Content-Type': 'application/json',
+							...(user.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {}),
+						},
+						body: JSON.stringify(payload),
+					});
+				}
+			} else {
+				if (!user.email) {
+					toast({ title: 'Foydalanuvchi sessiyasi topilmadi. Qayta tizimga kiring.', status: 'error', duration: 3000, isClosable: true });
+					return;
+				}
+				const body = new FormData();
+				Object.entries(payload).forEach(([key, value]) => body.append(key, value));
+				body.append('createdBy', user.email);
+				if (conclusionFile) body.append('file', conclusionFile);
+				response = await fetch(`${getSimApiUrl()}/students/upload`, {
+					method: 'POST',
+					headers: user.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {},
+					body,
+				});
+			}
 			if (!response.ok) {
 				const error = await response.json().catch(() => ({ message: "O'quvchini qo'shishda xatolik" }));
-				toast({ title: error.message, status: 'error', duration: 3000, isClosable: true });
+				const message = Array.isArray(error.message) ? error.message.join(', ') : error.message;
+				toast({ title: message || `Server xatosi (${response.status})`, status: 'error', duration: 3000, isClosable: true });
 				return;
 			}
-			toast({ title: "O'quvchi qo'shildi", status: 'success', duration: 3000, isClosable: true });
+			const saved = await response.json() as StudentApiRecord;
+			if (editingStudent) {
+				const updatedStudent = {
+					...editingStudent,
+					...saved,
+					id: saved.id || saved._id || editingStudent.id,
+					uploadedFiles: saved.uploadedFiles ?? editingStudent.uploadedFiles,
+				};
+				setStudents(current => current.map(student => student.id === editingStudent.id ? updatedStudent : student));
+				toast({ title: "O'quvchi ma'lumotlari yangilandi", status: 'success', duration: 3000, isClosable: true });
+				setEditingStudent(null);
+			} else {
+				toast({ title: "O'quvchi qo'shildi", status: 'success', duration: 3000, isClosable: true });
+				loadStudents();
+			}
 			setForm(emptyForm);
 			setConclusionFile(null);
 			setSelectedRegionId(null);
 			onClose();
-			loadStudents();
 		} catch {
-			toast({ title: 'Tarmoq xatosi. Qaytadan urinib ko‘ring.', status: 'error', duration: 3000, isClosable: true });
+			toast({ title: "O'quvchini saqlashda tarmoq xatosi. Qaytadan urinib ko'ring.", status: 'error', duration: 3000, isClosable: true });
 		} finally {
 			setIsSubmitting(false);
 		}
+	};
+
+	const openAddStudent = () => {
+		setEditingStudent(null);
+		setForm(emptyForm);
+		setConclusionFile(null);
+		setSelectedRegionId(null);
+		onOpen();
+	};
+
+	const openEditStudent = (student: Student) => {
+		const region = regions.find(item => item.name === student.region);
+		setEditingStudent(student);
+		setForm({
+			fullName: student.fullName || '',
+			birthDate: student.birthDate || '',
+			class: student.class || '',
+			educationType: student.educationType || '',
+			phone: student.phone || '',
+			address: student.address || '',
+			academicYear: student.academicYear || '2026-2027',
+			teacherName: student.teacherName || '',
+			teacherPhone: student.teacherPhone || '',
+			illnessType: student.illnessType || '',
+			conclusionDate: student.conclusionDate || '',
+			validityPeriod: student.educationType === 'uyda' ? student.illnessEndDate || '' : '',
+			region: student.region || '',
+			districtOrCity: student.districtOrCity || '',
+			notes: student.notes || '',
+			accommodations: student.accommodations || '',
+		});
+		setConclusionFile(null);
+		setSelectedRegionId(region?.id ?? null);
+		onOpen();
+	};
+
+	const closeStudentForm = () => {
+		onClose();
+		setEditingStudent(null);
 	};
 
 	const handleFormChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -181,16 +276,30 @@ function StudentContent() {
 
 	const handleDelete = async (student: Student) => {
 		if (!window.confirm(`${student.fullName} o'chirilsinmi?`)) return;
-		const response = await fetch(`${getSimApiUrl()}/students/${student.id}`, {
-			method: 'DELETE',
-			headers: user?.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {},
-		});
-		if (!response.ok) {
-			toast({ title: "O'chirishda xatolik", status: 'error', duration: 3000, isClosable: true });
+		const studentId = student.id || (student as StudentApiRecord)._id;
+		if (!studentId) {
+			toast({ title: "O'quvchi identifikatori topilmadi", status: 'error', duration: 3000, isClosable: true });
 			return;
 		}
-		toast({ title: "O'quvchi o'chirildi", status: 'success', duration: 3000, isClosable: true });
-		loadStudents();
+		setDeletingStudentId(studentId);
+		try {
+			const response = await fetch(`${getSimApiUrl()}/students/${encodeURIComponent(studentId)}`, {
+				method: 'DELETE',
+				headers: user?.accessToken ? { Authorization: `Bearer ${user.accessToken}` } : {},
+			});
+			if (!response.ok) {
+				const error = await response.json().catch(() => ({}));
+				const message = Array.isArray(error.message) ? error.message.join(', ') : error.message;
+				toast({ title: message || `O'chirishda xatolik (server: ${response.status})`, status: 'error', duration: 3000, isClosable: true });
+				return;
+			}
+			setStudents(current => current.filter(item => item.id !== studentId));
+			toast({ title: "O'quvchi o'chirildi", status: 'success', duration: 3000, isClosable: true });
+		} catch {
+			toast({ title: "O'chirishda tarmoq xatosi. Qaytadan urinib ko'ring.", status: 'error', duration: 3000, isClosable: true });
+		} finally {
+			setDeletingStudentId(null);
+		}
 	};
 
 	return (
@@ -203,7 +312,7 @@ function StudentContent() {
 				<FlexControls
 					query={query}
 					setQuery={setQuery}
-					onAdd={onOpen}
+					onAdd={openAddStudent}
 				/>
 
 				<TableContainer mt={5}>
@@ -245,11 +354,24 @@ function StudentContent() {
 										</Button>
 										<Button
 											size="sm"
+											mr={2}
+											colorScheme="blue"
+											variant="ghost"
+											aria-label="Tahrirlash"
+											leftIcon={<AiOutlineEdit />}
+											onClick={() => openEditStudent(student)}
+										>
+											Tahrirlash
+										</Button>
+										<Button
+											size="sm"
 											colorScheme="red"
 											variant="ghost"
 											aria-label="O'chirish"
 											leftIcon={<AiOutlineDelete />}
 											onClick={() => handleDelete(student)}
+											isLoading={deletingStudentId === student.id}
+											isDisabled={!!deletingStudentId && deletingStudentId !== student.id}
 										/>
 									</Td>
 								</Tr>
@@ -266,10 +388,10 @@ function StudentContent() {
 				</TableContainer>
 			</Box>
 
-			<Modal isOpen={isOpen} onClose={onClose} size="4xl" isCentered scrollBehavior="inside">
+			<Modal isOpen={isOpen || !!editingStudent} onClose={closeStudentForm} size="4xl" isCentered scrollBehavior="inside">
 				<ModalOverlay />
 				<ModalContent>
-					<ModalHeader>Yangi o&apos;quvchi qo&apos;shish</ModalHeader>
+					<ModalHeader>{editingStudent ? 'O‘quvchini tahrirlash' : 'Yangi o‘quvchi qo‘shish'}</ModalHeader>
 					<ModalCloseButton />
 					<ModalBody>
 						<SimpleGrid columns={{ base: 1, md: 2 }} spacing={4}>
@@ -295,8 +417,24 @@ function StudentContent() {
 								onChange={handleFormChange}
 								onFileChange={event => setConclusionFile(event.target.files?.[0] || null)}
 								fileInputId="direktorStudentConclusionFile"
-								filePlaceholder="PDF faylni tanlang"
+								filePlaceholder={editingStudent ? 'Yangi PDF fayl (ixtiyoriy)' : 'PDF faylni tanlang'}
 							/>
+							{editingStudent?.uploadedFiles?.length ? (
+								<Box gridColumn={{ base: 'auto', md: 'span 2' }}>
+									<Text mb={2} fontSize="sm" color="gray.600">Mavjud xulosa fayllari</Text>
+									{editingStudent.uploadedFiles.map((file, index) => (
+										<Link
+											key={`${file.filename}-${index}`}
+											display="block"
+											href={`${getSimApiUrl()}/students/download/${encodeURIComponent(file.filename)}`}
+											isExternal
+											color="blue.600"
+										>
+											{file.originalname || file.filename}
+										</Link>
+									))}
+								</Box>
+							) : null}
 							<FormControl isRequired>
 								<FormLabel>Tug&apos;ilgan sana</FormLabel>
 								<Input name="birthDate" type="date" value={form.birthDate} onChange={handleFormChange} />
@@ -356,8 +494,10 @@ function StudentContent() {
 						</SimpleGrid>
 					</ModalBody>
 					<ModalFooter>
-						<Button mr={3} variant="ghost" onClick={onClose}>Bekor qilish</Button>
-						<Button colorScheme="blue" onClick={handleSubmit} isLoading={isSubmitting}>Qo&apos;shish</Button>
+						<Button mr={3} variant="ghost" onClick={closeStudentForm} isDisabled={isSubmitting}>Bekor qilish</Button>
+						<Button colorScheme="blue" onClick={handleSubmit} isLoading={isSubmitting}>
+							{editingStudent ? 'Saqlash' : 'Qo‘shish'}
+						</Button>
 					</ModalFooter>
 				</ModalContent>
 			</Modal>
